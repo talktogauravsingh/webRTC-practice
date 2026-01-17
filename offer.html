@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+
+<body>
+    <h2>Peer A (Offer)</h2>
+
+    <button onclick="createOffer()">Create Offer</button>
+    <br><br>
+
+    <textarea id="offerBox" cols="60" rows="10"></textarea>
+
+    <br><br>
+    <textarea id="answerBox" cols="60" rows="10" placeholder="Paste Answer here"></textarea>
+    <br><br>
+
+    <button onclick="setAnswer()">Set Answer</button>
+
+    <hr>
+
+    <h3>Chat</h3>
+    <input id="msg" placeholder="Type message" />
+    <button onclick="send()">Send</button>
+
+    <pre id="chat"></pre>
+
+    <script>
+        let pc = new RTCPeerConnection({
+            iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+        })
+
+        /* Create DataChannel */
+        let channel = pc.createDataChannel("chat")
+
+        channel.onopen = () => log("Channel Opened")
+        channel.onmessage = e => log("Peer: " + e.data)
+
+        pc.onicecandidate = e => {
+            if (e.candidate === null) {
+                offerBox.value = JSON.stringify(pc.localDescription)
+            }
+        }
+
+        function log(msg) {
+            chat.textContent += msg + "\n"
+        }
+
+        async function createOffer() {
+            const offer = await pc.createOffer()
+            await pc.setLocalDescription(offer)
+        }
+
+        async function setAnswer() {
+            const answerText = answerBox.value   // FIX
+            const answer = JSON.parse(answerText)
+            await pc.setRemoteDescription(answer)
+        }
+
+        function send() {
+            channel.send(msg.value)
+            log("Me: " + msg.value)
+            msg.value = ""
+        }
+    </script>
+</body>
+
+</html>
